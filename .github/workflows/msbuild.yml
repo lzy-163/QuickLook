@@ -4,7 +4,7 @@ name: MSBuild
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "bfp-b2v2-probe-8fc8755e01fc" ]
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
       with:
         submodules: recursive
         fetch-depth: 0
-        ref: master
+        ref: bfp-b2v2-probe-8fc8755e01fc
 
     - name: Add MSBuild to PATH
       uses: microsoft/setup-msbuild@v1.0.2
@@ -46,7 +46,7 @@ jobs:
       run: msbuild /m /p:BuildInParallel=true /p:Configuration=${{env.BUILD_CONFIGURATION}} ${{env.SOLUTION_FILE_PATH}}
 
     # upload msi and zip artifacts so the publish job below can download and then update latest release via Linux
-    - uses: actions/upload-artifact@v3
+    - uses: actions/upload-artifact@v4
       with:
         name: quicklook-build-files
         path: Build/QuickLook-*.*
@@ -64,11 +64,12 @@ jobs:
     if: github.event_name == 'push'
     
     steps:
-    - uses: actions/download-artifact@v3
+    - uses: actions/download-artifact@v4
       with:
         name: quicklook-build-files
     
     - name: Update latest release
+      if: ${{ false }}
       # see https://github.com/pyTooling/Actions/tree/main/releaser
       uses: pyTooling/Actions/releaser@main
       with:
@@ -76,5 +77,3 @@ jobs:
         rm: true
         token: ${{ secrets.GITHUB_TOKEN }}
         files: QuickLook-*.*
-
-
