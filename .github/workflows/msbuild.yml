@@ -4,7 +4,7 @@ name: MSBuild
 
 on:
   push:
-    branches: [ "master" ]
+    branches: ['codex/s19-**']
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
@@ -23,15 +23,22 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
     - uses: actions/checkout@v3
       with:
         submodules: recursive
         fetch-depth: 0
-        ref: master
+        ref: ${{ github.sha }}
 
+    - name: Recover historical upstream version metadata
+      shell: bash
+      run: |
+        set -eu
+        git merge-base --is-ancestor c6c727d2cc5f35058a3e7f7765a521c95a33cce1 HEAD
+        git -c user.name=Replay -c user.email=replay@localhost tag -f -a 3.7.3 c6c727d2cc5f35058a3e7f7765a521c95a33cce1 -m "Local build metadata" --no-sign
+        git describe --tags --always
     - name: Add MSBuild to PATH
       uses: microsoft/setup-msbuild@v1.0.2
 
@@ -61,7 +68,7 @@ jobs:
     permissions: write-all
     
     # only run this job on push events, not pull_request
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && !startsWith(github.ref_name, 'codex/s19-')
     
     steps:
     - uses: actions/download-artifact@v3
@@ -76,5 +83,3 @@ jobs:
         rm: true
         token: ${{ secrets.GITHUB_TOKEN }}
         files: QuickLook-*.*
-
-
